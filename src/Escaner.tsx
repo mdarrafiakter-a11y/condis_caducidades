@@ -31,7 +31,8 @@ async function crearDetector(): Promise<Detector> {
 }
 
 // Abre la cámara trasera y devuelve el primer código de barras que lee.
-// Solo analiza la franja central (donde está la mira), varias veces por segundo y con la cámara a buena resolución.
+// Analiza la imagen varias veces por segundo con la cámara a buena resolución.
+// Si la cámara no lee (poca luz, móvil antiguo), se puede hacer una foto del código.
 export function Escaner({
   onCodigo,
   onCerrar,
@@ -45,11 +46,13 @@ export function Escaner({
   const [pista, setPista] = useState<MediaStreamTrack | null>(null)
   const [linterna, setLinterna] = useState(false)
   const [conLinterna, setConLinterna] = useState(false)
+  const [fotoMal, setFotoMal] = useState(false)
 
   useEffect(() => {
     let terminado = false
     let stream: MediaStream | undefined
     let temporizador: number | undefined
+    let vuelta = 0
     const lienzo = document.createElement('canvas')
     const ctx = lienzo.getContext('2d', { willReadFrequently: true })!
 
@@ -74,9 +77,6 @@ export function Escaner({
       const cap = (track.getCapabilities?.() ?? {}) as Record<string, unknown>
       const avanzadas: Record<string, unknown>[] = []
       if (Array.isArray(cap.focusMode) && cap.focusMode.includes('continuous')) avanzadas.push({ focusMode: 'continuous' })
-      // Un poco de zoom deja leer sin acercar tanto el móvil (los iPhone recientes no enfocan muy de cerca).
-      const zoom = cap.zoom as { min: number; max: number } | undefined
-      if (zoom && zoom.max >= 1.5) avanzadas.push({ zoom: Math.min(2, zoom.max) })
       if (avanzadas.length) await track.applyConstraints({ advanced: avanzadas }).catch(() => {})
       setConLinterna(!!cap.torch)
 
@@ -84,15 +84,17 @@ export function Escaner({
       const analizar = async () => {
         if (terminado) return
         if (v.readyState >= 2 && v.videoWidth) {
-          // Franja central: 80 % del ancho y 40 % del alto, como la mira.
-          const sw = Math.round(v.videoWidth * 0.8)
-          const sh = Math.round(v.videoHeight * 0.4)
-          const sx = Math.round((v.videoWidth - sw) / 2)
-          const sy = Math.round((v.videoHeight - sh) / 2)
-          const escala = Math.min(1, 1280 / sw)
-          lienzo.width = Math.round(sw * escala)
+          // Se alterna entre la franja central (todo el ancho, la mitad del alto) y la imagen entera,
+          // para leer tanto si el código está lejos como si ocupa casi toda la pantalla.
+          vuelta++
+          const vw = v.videoWidth
+          const vh = v.videoHeight
+          const sh = vuelta % 2 ? Math.round(vh * 0.5) : vh
+          const sy = Math.round((vh - sh) / 2)
+          const escala = Math.min(1, 1280 / Math.max(vw, sh))
+          lienzo.width = Math.round(vw * escala)
           lienzo.height = Math.round(sh * escala)
-          ctx.drawImage(v, sx, sy, sw, sh, 0, 0, lienzo.width, lienzo.height)
+          ctx.drawImage(v, 0, sy, vw, sh, 0, 0, lienzo.width, lienzo.height)
           try {
             const res = await detector.detect(lienzo)
             const codigo = res.find((r) => r.rawValue)?.rawValue
@@ -121,6 +123,27 @@ export function Escaner({
     }
   }, [onCodigo, onCerrar])
 
+  async function leerFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    setFotoMal(false)
+    try {
+      const imagen = await createImageBitmap(archivo)
+      const detector = await crearDetector()
+      const res = await detector.detect(imagen)
+      const codigo = res.find((r) => r.rawValue)?.rawValue
+      if (codigo) {
+        navigator.vibrate?.(100)
+        pista?.stop()
+        return onCodigo(codigo)
+      }
+    } catch {
+      /* se avisa abajo */
+    }
+    setFotoMal(true)
+  }
+
   async function cambiarLinterna() {
     if (!pista) return
     const nuevo = !linterna
@@ -130,13 +153,21 @@ export function Escaner({
 
   return (
     <div className="escaner">
-      <video ref={video} muted playsInline autoPlay />
-      <div className="mira" />
-      <p className="escaner-texto">{mensaje || t('apunta')}</p>
-      {conLinterna && (
-        <button className="secundario" onClick={cambiarLinterna}>🔦 {t(linterna ? 'linternaOff' : 'linternaOn')}</button>
-      )}
-      <button className="secundario" onClick={onCerrar}>{t('escribirCodigo')}</button>
+      <div className="visor">
+        <video ref={video} muted playsInline autoPlay />
+        <div className="mira" />
+      </div>
+      <p className="escaner-texto">{fotoMal ? t('fotoSinCodigo') : mensaje || t('apunta')}</p>
+      <div className="botones-escaner">
+        {conLinterna && (
+          <button onClick={cambiarLinterna}>🔦 {t(linterna ? 'linternaOff' : 'linternaOn')}</button>
+        )}
+        <label>
+          📷 {t('fotoCodigo')}
+          <input type="file" accept="image/*" capture="environment" onChange={leerFoto} />
+        </label>
+        <button onClick={onCerrar}>{t('escribirCodigo')}</button>
+      </div>
     </div>
   )
 }

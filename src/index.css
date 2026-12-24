@@ -189,3 +189,18 @@ h2.azul { color: var(--principal); }
 .nota { font-size: 0.82rem; background: #e8f0fd; color: #17407f; border-radius: 8px; padding: 0.35rem 0.5rem; margin-top: 0.35rem; }
 select.selector-idioma { width: auto; margin: 0; padding: 0.45rem 0.4rem; font-size: 0.85rem; border-radius: 10px; }
 .login select.selector-idioma, .elegir-tienda select.selector-idioma { align-self: center; margin-top: 0.5rem; }
+
+/* Escáner a pantalla completa */
+.escaner { position: fixed; inset: 0; background: #000; z-index: 50; display: flex; flex-direction: column; }
+.escaner .visor { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.escaner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.escaner .mira {
+  position: absolute; left: 6%; right: 6%; top: 32%; height: 36%;
+  border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);
+}
+.escaner .mira::after { content: ''; position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; background: rgba(255, 60, 60, 0.85); }
+.escaner .botones-escaner { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 1rem calc(0.8rem + env(safe-area-inset-bottom)); }
+.escaner .botones-escaner button { background: rgba(255, 255, 255, 0.14); color: #fff; border: none; padding: 0.95rem; font-size: 1.05rem; border-radius: 12px; }
+.escaner .botones-escaner label { display: block; text-align: center; background: rgba(255, 255, 255, 0.14); color: #fff; padding: 0.95rem; font-size: 1.05rem; border-radius: 12px; cursor: pointer; }
+.escaner .botones-escaner input[type=file] { display: none; }
