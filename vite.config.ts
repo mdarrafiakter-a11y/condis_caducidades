@@ -15,7 +15,8 @@ const metaDemo: Plugin = {
 }
 
 export default defineConfig({
-  base: demo ? './' : '/',
+  // En GitHub Pages la app vive en /condis_caducidades/; BASE_PATH lo indica al compilar.
+  base: demo ? './' : process.env.BASE_PATH || '/',
   plugins: [
     react(),
     demo ? metaDemo : VitePWA({
@@ -30,7 +31,8 @@ export default defineConfig({
         short_name: 'Caducidades',
         description: 'Control de caducidades de las tiendas',
         lang: 'es',
-        start_url: '/',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         background_color: '#f4f5f7',
         theme_color: '#1f5fbf',
