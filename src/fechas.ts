@@ -1,3 +1,4 @@
+import { t } from './i18n'
 export function hoy(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
 }
@@ -18,9 +19,19 @@ export function formatoFecha(fecha: string): string {
 }
 
 export function textoDias(dias: number): string {
-  if (dias < -1) return `Caducó hace ${-dias} días`
-  if (dias === -1) return 'Caducó ayer'
-  if (dias === 0) return 'Caduca hoy'
-  if (dias === 1) return 'Caduca mañana'
-  return `Caduca en ${dias} días`
+  if (dias < -1) return t('caducoHace', { n: -dias })
+  if (dias === -1) return t('caducoAyer')
+  if (dias === 0) return t('caducaHoy')
+  if (dias === 1) return t('caducaManana')
+  return t('caducaEn', { n: dias })
 }
+
+// Color según lo cerca que está la fecha: rojo (caducado u hoy), naranja (3 días), verde.
+export function colorDias(dias: number): 'rojo' | 'naranja' | 'verde' {
+  if (dias <= 0) return 'rojo'
+  if (dias <= 3) return 'naranja'
+  return 'verde'
+}
+
+export const nombreMes = (mes: number) => t('meses').split(',')[mes]
+export const diasSemana = () => t('diasSemana').split(',')

@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase, type Perfil, type Tienda } from './supabase'
-import { Anadir } from './Anadir'
-import { Lista } from './Lista'
+import { AJUSTES_POR_DEFECTO, MODO_DEMO, supabase, type Ajustes as TAjustes, type Perfil, type Tienda } from './supabase'
+import { AjustesContext } from './ajustes'
+import { AppContext } from './contexto'
+import { guardarTienda, tiendaGuardada } from './tienda'
+import { activarNotificaciones, actualizarTiendaNotificaciones, notificacionesActivas, notificacionesDisponibles } from './notificaciones'
+import { Inicio } from './Inicio'
+import { Escanear } from './Escanear'
+import { Productos } from './Productos'
+import { Perdidas } from './Perdidas'
 import { Ajustes } from './Ajustes'
+import { idiomaActual, t } from './i18n'
+import { SelectorIdioma } from './SelectorIdioma'
 
-type Pestana = 'anadir' | 'lista' | 'ajustes'
+type Pestana = 'inicio' | 'escanear' | 'productos' | 'perdidas' | 'ajustes'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -18,17 +26,32 @@ function Login() {
     setEntrando(true)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setEntrando(false)
-    if (error) setError('Usuario o contraseña incorrectos')
+    if (error) setError(t('loginMal'))
   }
 
   return (
     <form className="tarjeta login" onSubmit={entrar}>
-      <h1>Caducidades</h1>
-      <input type="email" placeholder="Usuario (email)" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <div className="logo">📅</div>
+      <h1>{t('app')}</h1>
+      <input type="email" placeholder={t('usuario')} value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input type="password" placeholder={t('contrasena')} value={password} onChange={(e) => setPassword(e.target.value)} required />
       {error && <p className="error">{error}</p>}
-      <button className="grande" disabled={entrando}>Entrar</button>
+      <button className="grande" disabled={entrando}>{t('entrar')}</button>
+      <SelectorIdioma />
     </form>
+  )
+}
+
+function ElegirTienda({ tiendas, onElegir }: { tiendas: Tienda[]; onElegir: (id: number) => void }) {
+  return (
+    <div className="elegir-tienda">
+      <h1>{t('queTienda')}</h1>
+      {tiendas.map((t) => (
+        <button key={t.id} className="boton-tienda" onClick={() => onElegir(t.id)}>🏪 {t.nombre}</button>
+      ))}
+      <SelectorIdioma />
+      <button className="secundario" onClick={() => supabase.auth.signOut()}>{t('salir')}</button>
+    </div>
   )
 }
 
@@ -36,7 +59,19 @@ export default function App() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined)
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [tiendas, setTiendas] = useState<Tienda[]>([])
-  const [pestana, setPestana] = useState<Pestana>('lista')
+  const [ajustes, setAjustes] = useState<TAjustes>(AJUSTES_POR_DEFECTO)
+  const [tiendaId, setTiendaId] = useState<number | null>(tiendaGuardada())
+  const [eligiendo, setEligiendo] = useState(false)
+  const [pestana, setPestana] = useState<Pestana>('inicio')
+  const [avisos, setAvisos] = useState(notificacionesActivas())
+  const [version, setVersion] = useState(0) // fuerza recargar Inicio y Productos tras escanear
+
+  const [idioma, setIdioma] = useState(idiomaActual())
+  useEffect(() => {
+    const cambiar = () => setIdioma(idiomaActual())
+    window.addEventListener('idioma', cambiar)
+    return () => window.removeEventListener('idioma', cambiar)
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSesion(data.session))
@@ -44,57 +79,97 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const cargarTiendas = useCallback(async () => {
-    const { data } = await supabase.from('tiendas').select('id, nombre').order('id')
-    setTiendas(data ?? [])
+  const cargarDatos = useCallback(async () => {
+    const [t, a] = await Promise.all([
+      supabase.from('tiendas').select('id, nombre').order('id'),
+      supabase.from('ajustes').select('dias_aviso, descuento_pronto, descuento_ultimo_dia, dias_traspaso, unidades_traspaso').maybeSingle(),
+    ])
+    setTiendas(t.data ?? [])
+    if (a.data) setAjustes(a.data as TAjustes)
   }, [])
 
   useEffect(() => {
     if (!sesion) return setPerfil(null)
-    supabase
-      .from('perfiles')
-      .select('*')
-      .eq('id', sesion.user.id)
-      .single()
+    supabase.from('perfiles').select('*').eq('id', sesion.user.id).single()
       .then(({ data }) => setPerfil(data as Perfil))
-    cargarTiendas()
-  }, [sesion, cargarTiendas])
+    cargarDatos()
+  }, [sesion, cargarDatos])
+
+  function elegirTienda(id: number) {
+    guardarTienda(id)
+    setTiendaId(id)
+    setEligiendo(false)
+    setPestana('inicio')
+    actualizarTiendaNotificaciones(id)
+  }
+
+  async function activarAvisos() {
+    if (!tiendaId) return
+    const error = await activarNotificaciones(tiendaId)
+    if (error) alert(error)
+    else setAvisos(true)
+  }
 
   if (sesion === undefined) return null
   if (!sesion) return <Login />
-  if (!perfil) return <p className="centro">Cargando…</p>
-  if (perfil.rol !== 'dueno' && !perfil.tienda_id)
+  if (!perfil) return <p className="centro">{t('cargando')}</p>
+  if (perfil.rol === 'pendiente')
     return (
       <div className="tarjeta centro">
-        <p>Tu usuario todavía no tiene tienda asignada. Pide al encargado que te la asigne.</p>
-        <button className="secundario" onClick={() => supabase.auth.signOut()}>Salir</button>
+        <p>{t('pendienteAprobar')}</p>
+        <button className="secundario" onClick={() => supabase.auth.signOut()}>{t('salir')}</button>
       </div>
     )
+  if (tiendas.length === 0) return <p className="centro">{t('cargando')}</p>
+  const tienda = tiendas.find((t) => t.id === tiendaId)
+  if (!tienda || eligiendo) return <ElegirTienda tiendas={tiendas} onElegir={elegirTienda} />
 
-  const tituloTienda =
-    perfil.rol === 'dueno' ? 'Todas las tiendas' : tiendas.find((t) => t.id === perfil.tienda_id)?.nombre
+  const esDueno = perfil.rol === 'dueno'
+  const ir = (p: Pestana) => () => setPestana(p)
 
   return (
-    <div className="app">
-      <header>
-        <div>
-          <h1>Caducidades</h1>
-          <span>{tituloTienda}</span>
+    <AppContext.Provider value={{ tiendas, tiendaId: tienda.id, perfil }}>
+      <AjustesContext.Provider value={ajustes}>
+        <div className="app" key={idioma}>
+          {MODO_DEMO && (
+            <div className="banda-demo">
+              {t('demo')}
+            </div>
+          )}
+          <header>
+            <button className="tienda-actual" onClick={() => setEligiendo(true)}>
+              🏪 <b>{tienda.nombre}</b> <span>▾</span>
+            </button>
+            <div className="fila-botones">
+              <SelectorIdioma compacto />
+              {notificacionesDisponibles() && !avisos && (
+                <button className="secundario" onClick={activarAvisos} title={t('activarAvisos')}>🔔</button>
+              )}
+              <button className="secundario" onClick={() => supabase.auth.signOut()}>{MODO_DEMO ? t('reiniciar') : t('salir')}</button>
+            </div>
+          </header>
+          <main>
+            {pestana === 'inicio' && <Inicio key={`${tienda.id}-${version}`} tiendaId={tienda.id} />}
+            {pestana === 'escanear' && <Escanear tiendaId={tienda.id} onListo={() => setVersion((v) => v + 1)} />}
+            {pestana === 'productos' && <Productos key={`${tienda.id}-${version}`} tiendaId={tienda.id} />}
+            {pestana === 'perdidas' && esDueno && <Perdidas />}
+            {pestana === 'ajustes' && esDueno && <Ajustes onCambio={cargarDatos} />}
+          </main>
+          <nav>
+            <button className={pestana === 'inicio' ? 'activa' : ''} onClick={ir('inicio')}><span>📅</span>{t('inicio')}</button>
+            <button className={'escanear ' + (pestana === 'escanear' ? 'activa' : '')} onClick={ir('escanear')}>
+              <span>📷</span>{t('escanear')}
+            </button>
+            <button className={pestana === 'productos' ? 'activa' : ''} onClick={ir('productos')}><span>📦</span>{t('productos')}</button>
+            {esDueno && (
+              <button className={pestana === 'perdidas' ? 'activa' : ''} onClick={ir('perdidas')}><span>💶</span>{t('perdidas')}</button>
+            )}
+            {esDueno && (
+              <button className={pestana === 'ajustes' ? 'activa' : ''} onClick={ir('ajustes')}><span>⚙️</span>{t('ajustes')}</button>
+            )}
+          </nav>
         </div>
-        <button className="secundario" onClick={() => supabase.auth.signOut()}>Salir</button>
-      </header>
-      <main>
-        {pestana === 'anadir' && <Anadir perfil={perfil} tiendas={tiendas} />}
-        {pestana === 'lista' && <Lista perfil={perfil} tiendas={tiendas} />}
-        {pestana === 'ajustes' && perfil.rol === 'dueno' && <Ajustes tiendas={tiendas} onTiendas={cargarTiendas} />}
-      </main>
-      <nav>
-        <button className={pestana === 'lista' ? 'activa' : ''} onClick={() => setPestana('lista')}>📋 Caducidades</button>
-        <button className={pestana === 'anadir' ? 'activa' : ''} onClick={() => setPestana('anadir')}>➕ Añadir</button>
-        {perfil.rol === 'dueno' && (
-          <button className={pestana === 'ajustes' ? 'activa' : ''} onClick={() => setPestana('ajustes')}>⚙️ Ajustes</button>
-        )}
-      </nav>
-    </div>
+      </AjustesContext.Provider>
+    </AppContext.Provider>
   )
 }

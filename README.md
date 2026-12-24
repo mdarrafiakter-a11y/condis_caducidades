@@ -5,30 +5,46 @@ producto que entra, ponen la fecha de caducidad y la app avisa por WhatsApp ante
 
 ## Qué hace
 
-- **Añadir:** escanear el código de barras con la cámara (o escribirlo), poner la fecha de caducidad
-  y las unidades. Si el producto es nuevo, intenta rellenar el nombre solo (Open Food Facts).
-- **Caducidades:** lista ordenada por fecha, separada en caducados, caducan hoy, próximos 3 días y
-  más adelante. Cada producto se marca como rebajado, retirado o vendido.
-- **Ajustes (solo dueño):** nombres de las tiendas, teléfonos que reciben los avisos y a qué tienda
-  pertenece cada usuario.
-- **Avisos por WhatsApp:** cada mañana, un mensaje por tienda con lo que caduca en los próximos 3 días.
+- **Elegir tienda:** al abrir la app se elige la tienda (La Granada, El Pla, Vilafranca o Gasolinera).
+  El móvil la recuerda y se cambia tocando el nombre arriba.
+- **Inicio:** calendario del mes con los productos que caducan cada día, resumen de caducados, de los
+  que caducan hoy y de los próximos días, y la **revisión diaria** de estantería (queda apuntado quién
+  la hizo y a qué hora).
+- **Escanear:** se escanea el código de barras y aparecen la **foto y el nombre** del producto para
+  confirmar que es el correcto. Si es un producto nuevo, se hace una foto y se escribe el nombre una
+  sola vez: las cuatro tiendas lo reconocerán después. Luego se pone la fecha y las unidades.
+- **Productos:** todos los productos de la tienda con cada fecha y sus unidades.
+- **Rebajas sugeridas:** cuando un producto está a punto de caducar, la app propone el descuento
+  (por defecto 30 % a 3 días y 50 % el último día; se cambia en Ajustes).
+- **Pasar a otra tienda:** se envían unidades a otra tienda, que las ve en su Inicio y marca
+  "Recibido" cuando llegan.
+- **Pérdidas (dueño):** resumen mensual por tienda de lo que se ha tirado y cuánto cuesta. El precio
+  de coste de cada producto es opcional y se puede ir poniendo poco a poco.
+- **Avisos:** cada mañana, por WhatsApp y como notificación en el móvil (🔔 arriba para activarla).
+- **Ajustes (dueño):** aprobar usuarios nuevos, días de aviso, porcentajes de rebaja, teléfonos de
+  WhatsApp y nombres de las tiendas.
 
-Cada tienda solo ve sus productos. El dueño ve las cuatro.
+## Versión de prueba
+
+`npm run build:demo` genera en `dist-demo/` una versión con datos de ejemplo que no necesita
+Supabase. Los cambios solo se guardan en ese navegador.
 
 ## Puesta en marcha
 
 ### 1. Base de datos (Supabase, gratis)
 
 1. Crea una cuenta y un proyecto en https://supabase.com (región Europa).
-2. En **SQL Editor**, pega y ejecuta `supabase/migrations/0001_inicial.sql`.
-3. En **Authentication → Users → Add user**, crea:
-   - un usuario para el dueño (por ejemplo `papa@…`)
-   - un usuario por tienda (por ejemplo `condis1@…`, `condis2@…`), marcando "Auto confirm user".
-4. Convierte al dueño en administrador, en el SQL Editor:
+2. En **SQL Editor**, ejecuta en orden los archivos de `supabase/migrations/` (0001, 0002, 0003 y
+   0004). Si ya ejecutaste el 0001 antes, ejecuta solo los siguientes.
+3. En **Authentication → Sign In / Providers**, desactiva "Allow new users to sign up" para que nadie
+   de fuera pueda crearse una cuenta.
+4. En **Authentication → Users → Add user**, crea un usuario para tu padre y uno para cada trabajador
+   (o uno compartido por tienda), marcando "Auto confirm user".
+5. Convierte a tu padre en dueño, en el SQL Editor:
    ```sql
    update perfiles set rol = 'dueno' where email = 'papa@…';
    ```
-   El resto (tienda de cada usuario, nombres de tiendas) se hace desde la app, en **Ajustes**.
+   Los demás usuarios entran como "pendientes": tu padre los aprueba desde la app, en **Ajustes**.
 
 ### 2. Publicar la app (Vercel, gratis)
 
@@ -57,6 +73,15 @@ Cada tienda solo ve sus productos. El dueño ve las cuatro.
 4. Ejecuta `supabase/programar_avisos.sql` en el SQL Editor (cambiando antes tu proyecto y tu
    clave) para que se envíe cada mañana.
 5. Añade los teléfonos en la app, en **Ajustes → Avisos por WhatsApp**.
+
+### 4. Notificaciones en el móvil
+
+1. Genera las claves una vez: `npx web-push generate-vapid-keys`.
+2. En Vercel añade `VITE_VAPID_PUBLIC_KEY` con la clave pública y vuelve a desplegar.
+3. En Supabase: `supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:tu@correo`
+   y vuelve a desplegar la función `avisos-caducidad`.
+4. En cada móvil, abre la app y toca 🔔. En iPhone primero hay que añadirla a la pantalla de inicio
+   (iOS 16.4 o posterior).
 
 Sin `WHATSAPP_TOKEN` la función funciona en modo prueba: no envía nada y devuelve los mensajes que
 habría enviado.
