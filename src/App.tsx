@@ -71,7 +71,7 @@ export default function App() {
   const cargarDatos = useCallback(async () => {
     const [t, a] = await Promise.all([
       supabase.from('tiendas').select('id, nombre').order('id'),
-      supabase.from('ajustes').select('dias_aviso, descuento_pronto, descuento_ultimo_dia').maybeSingle(),
+      supabase.from('ajustes').select('dias_aviso, descuento_pronto, descuento_ultimo_dia, dias_traspaso, unidades_traspaso').maybeSingle(),
     ])
     setTiendas(t.data ?? [])
     if (a.data) setAjustes(a.data as TAjustes)

@@ -6,6 +6,7 @@ import type { Lote } from './supabase'
 import { useAjustes } from './ajustes'
 import { Revision } from './Revision'
 import { PorRecibir } from './Traspasos'
+import { SugerenciasTraspaso } from './Sugerencias'
 
 const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
@@ -66,6 +67,8 @@ export function Inicio({ tiendaId }: { tiendaId: number }) {
           {caducados.map((l) => <FilaLote key={l.id} lote={l} {...acciones} />)}
         </section>
       )}
+
+      <SugerenciasTraspaso lotes={lotes} {...acciones} />
 
       <section className="tarjeta calendario">
         <div className="cal-cabecera">

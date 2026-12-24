@@ -11,3 +11,9 @@ export function descuentoSugerido(dias: number, a: Ajustes): number | null {
   if (dias <= a.dias_aviso) return a.descuento_pronto
   return null
 }
+
+// true si conviene pasar el producto a otra tienda: quedan bastantes unidades y caduca pronto,
+// pero todavía no toca rebajarlo.
+export function convienePasar(dias: number, cantidad: number, a: Ajustes): boolean {
+  return dias > a.dias_aviso && dias <= a.dias_traspaso && cantidad >= a.unidades_traspaso
+}

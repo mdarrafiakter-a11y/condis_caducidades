@@ -77,8 +77,11 @@ async function enviarWhatsApp(telefono: string, tienda: string, texto: string) {
 Deno.serve(async () => {
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   const hoy = hoyMadrid();
-  const { data: ajustes } = await db.from("ajustes").select("dias_aviso").maybeSingle();
-  const limite = sumarDias(hoy, ajustes?.dias_aviso ?? 3);
+  const { data: ajustes } = await db.from("ajustes").select("dias_aviso, dias_traspaso, unidades_traspaso").maybeSingle();
+  const diasAviso = ajustes?.dias_aviso ?? 3;
+  const diasTraspaso = ajustes?.dias_traspaso ?? 6;
+  const unidadesTraspaso = ajustes?.unidades_traspaso ?? 5;
+  const limite = sumarDias(hoy, Math.max(diasAviso, diasTraspaso));
 
   const [
     { data: lotes, error: e1 },
@@ -103,9 +106,20 @@ Deno.serve(async () => {
   const resultado: unknown[] = [];
 
   for (const t of tiendas ?? []) {
-    const deTienda = (lotes as Lote[] ?? []).filter((l) => l.tienda_id === t.id);
-    if (deTienda.length === 0) continue;
-    const texto = resumen(deTienda, hoy);
+    const todos = (lotes as Lote[] ?? []).filter((l) => l.tienda_id === t.id);
+    const deTienda = todos.filter((l) => diasEntre(hoy, l.fecha_caducidad) <= diasAviso);
+    // Muchas unidades que caducan en unos días (aún sin rebajar): mejor pasarlas a otra tienda.
+    const paraPasar = todos.filter((l) => {
+      const d = diasEntre(hoy, l.fecha_caducidad);
+      return d > diasAviso && d <= diasTraspaso && l.cantidad >= unidadesTraspaso;
+    });
+    if (deTienda.length === 0 && paraPasar.length === 0) continue;
+    let texto = deTienda.length ? resumen(deTienda, hoy) : "";
+    if (paraPasar.length) {
+      const lista = paraPasar.map((l) => `${l.productos?.nombre ?? "?"} (${l.cantidad})`).join(", ");
+      texto = (texto ? texto + " | " : "") + `Mejor pasar a otra tienda: ${lista}`;
+      if (texto.length > 750) texto = texto.slice(0, 745) + " …";
+    }
     const tels = (destinatarios ?? []).filter((d) => d.tienda_id === null || d.tienda_id === t.id);
     for (const d of tels) {
       try {
@@ -120,7 +134,12 @@ Deno.serve(async () => {
     if (!conPush) continue;
     const caducados = deTienda.filter((l) => l.fecha_caducidad < hoy).length;
     const pronto = deTienda.length - caducados;
-    const titulo = `${t.nombre}: ${pronto} productos caducan pronto` + (caducados ? `, ${caducados} caducados` : "");
+    const partes = [
+      pronto && `${pronto} caducan pronto`,
+      caducados && `${caducados} caducados`,
+      paraPasar.length && `${paraPasar.length} para pasar a otra tienda`,
+    ].filter(Boolean);
+    const titulo = `${t.nombre}: ${partes.join(", ")}`;
     for (const s of (suscripciones ?? []).filter((s) => s.tienda_id === t.id)) {
       try {
         await webpush.sendNotification(

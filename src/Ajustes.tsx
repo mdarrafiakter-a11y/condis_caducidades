@@ -96,6 +96,8 @@ export function Ajustes({ onCambio }: { onCambio: () => void }) {
         <label>Avisar con cuántos días de antelación<input min={1} max={30} {...numero('dias_aviso')} /></label>
         <label>Rebaja sugerida cuando falten esos días (%)<input min={0} max={90} {...numero('descuento_pronto')} /></label>
         <label>Rebaja sugerida el último día (%)<input min={0} max={90} {...numero('descuento_ultimo_dia')} /></label>
+        <label>Sugerir pasar a otra tienda cuando falten (días)<input min={1} max={60} {...numero('dias_traspaso')} /></label>
+        <label>…y queden al menos (unidades)<input min={1} max={1000} {...numero('unidades_traspaso')} /></label>
         {ok && <p className="ok">{ok}</p>}
         <button className="grande">Guardar</button>
       </form>

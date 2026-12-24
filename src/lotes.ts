@@ -10,7 +10,7 @@ export function useLotes(tiendaId: number) {
   const recargar = useCallback(async () => {
     const { data, error } = await supabase
       .from('lotes')
-      .select('id, tienda_id, ean, fecha_caducidad, cantidad, descuento, estado, productos(nombre, marca, foto_url)')
+      .select('id, tienda_id, ean, fecha_caducidad, cantidad, descuento, estado, creado_por_email, productos(nombre, marca, foto_url)')
       .eq('tienda_id', tiendaId)
       .in('estado', ['activo', 'rebajado'])
       .order('fecha_caducidad')

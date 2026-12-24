@@ -25,6 +25,7 @@ export type Lote = {
   fecha_caducidad: string
   cantidad: number
   descuento: number | null
+  creado_por_email?: string | null
   estado: Estado
   productos: Pick<Producto, 'nombre' | 'marca' | 'foto_url'> | null
 }
@@ -35,8 +36,20 @@ export type Destinatario = {
   tienda_id: number | null
   activo: boolean
 }
-export type Ajustes = { dias_aviso: number; descuento_pronto: number; descuento_ultimo_dia: number }
-export const AJUSTES_POR_DEFECTO: Ajustes = { dias_aviso: 3, descuento_pronto: 30, descuento_ultimo_dia: 50 }
+export type Ajustes = {
+  dias_aviso: number
+  descuento_pronto: number
+  descuento_ultimo_dia: number
+  dias_traspaso: number
+  unidades_traspaso: number
+}
+export const AJUSTES_POR_DEFECTO: Ajustes = {
+  dias_aviso: 3,
+  descuento_pronto: 30,
+  descuento_ultimo_dia: 50,
+  dias_traspaso: 6,
+  unidades_traspaso: 5,
+}
 export type Revision = {
   id: number
   tienda_id: number

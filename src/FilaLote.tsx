@@ -3,7 +3,7 @@ import { supabase, type Lote } from './supabase'
 import { useApp } from './contexto'
 import type { AccionesLote } from './lotes'
 import { colorDias, diasHasta, formatoFecha, textoDias } from './fechas'
-import { descuentoSugerido, useAjustes } from './ajustes'
+import { convienePasar, descuentoSugerido, useAjustes } from './ajustes'
 
 export function Foto({ url, nombre, grande }: { url?: string | null; nombre: string; grande?: boolean }) {
   const clase = grande ? 'foto grande-foto' : 'foto'
@@ -17,16 +17,17 @@ export function Etiquetas({ lote }: { lote: Lote }) {
   if (lote.estado === 'rebajado')
     return <span className="etiqueta">Rebajado{lote.descuento ? ` −${lote.descuento}%` : ''}</span>
   if (dias < 0) return <span className="etiqueta roja">Retirar</span>
+  if (convienePasar(dias, lote.cantidad, ajustes)) return <span className="etiqueta pasar-et">Pasar a otra tienda</span>
   const d = descuentoSugerido(dias, ajustes)
   return d ? <span className="etiqueta sugerida">Rebajar −{d}%</span> : null
 }
 
 // Botones de unidades, rebajar, retirado y vendido.
 // Enviar unidades de este producto a otra tienda.
-function Pasar({ lote, onHecho }: { lote: Lote; onHecho: () => void }) {
+function Pasar({ lote, sugerida, onHecho }: { lote: Lote; sugerida?: number; onHecho: () => void }) {
   const { tiendas, tiendaId } = useApp()
   const otras = tiendas.filter((t) => t.id !== tiendaId)
-  const [destino, setDestino] = useState(otras[0]?.id ?? 0)
+  const [destino, setDestino] = useState(sugerida ?? otras[0]?.id ?? 0)
   const [cantidad, setCantidad] = useState(lote.cantidad)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -57,7 +58,13 @@ function Pasar({ lote, onHecho }: { lote: Lote; onHecho: () => void }) {
   )
 }
 
-export function Acciones({ lote, onEstado, onCantidad, onRecargar }: { lote: Lote } & AccionesLote) {
+export function Acciones({
+  lote,
+  onEstado,
+  onCantidad,
+  onRecargar,
+  tiendaSugerida,
+}: { lote: Lote; tiendaSugerida?: number } & AccionesLote) {
   const ajustes = useAjustes()
   const [pasando, setPasando] = useState(false)
   const dias = diasHasta(lote.fecha_caducidad)
@@ -76,13 +83,27 @@ export function Acciones({ lote, onEstado, onCantidad, onRecargar }: { lote: Lot
       )}
       <button className={dias < 0 ? 'destacado rojo' : ''} onClick={() => onEstado(lote, 'retirado')}>Retirado</button>
       <button onClick={() => onEstado(lote, 'vendido')}>Vendido</button>
-      {dias >= 0 && <button onClick={() => setPasando(!pasando)}>⇄ Pasar</button>}
-      {pasando && <Pasar lote={lote} onHecho={() => { setPasando(false); onRecargar() }} />}
+      {dias >= 0 && (
+        <button className={convienePasar(dias, lote.cantidad, ajustes) ? 'destacado' : ''} onClick={() => setPasando(!pasando)}>
+          ⇄ Pasar
+        </button>
+      )}
+      {pasando && <Pasar lote={lote} sugerida={tiendaSugerida} onHecho={() => { setPasando(false); onRecargar() }} />}
     </div>
   )
 }
 
-export function FilaLote({ lote, conFecha = true, ...acciones }: { lote: Lote; conFecha?: boolean } & AccionesLote) {
+export function Autor({ lote }: { lote: Lote }) {
+  if (!lote.creado_por_email) return null
+  return <> · puesto por {lote.creado_por_email.split('@')[0]}</>
+}
+
+export function FilaLote({
+  lote,
+  conFecha = true,
+  nota,
+  ...acciones
+}: { lote: Lote; conFecha?: boolean; nota?: string; tiendaSugerida?: number } & AccionesLote) {
   const dias = diasHasta(lote.fecha_caducidad)
   const nombre = lote.productos?.nombre ?? lote.ean
   return (
@@ -93,7 +114,9 @@ export function FilaLote({ lote, conFecha = true, ...acciones }: { lote: Lote; c
         <div className="ayuda">
           {conFecha && <>{formatoFecha(lote.fecha_caducidad)} · </>}
           {textoDias(dias)}
+          <Autor lote={lote} />
         </div>
+        {nota && <div className="nota">{nota}</div>}
         <Acciones lote={lote} {...acciones} />
       </div>
     </div>

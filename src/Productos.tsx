@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLotes } from './lotes'
-import { Acciones, Etiquetas, Foto } from './FilaLote'
+import { Acciones, Autor, Etiquetas, Foto } from './FilaLote'
 import { colorDias, diasHasta, formatoFecha, textoDias } from './fechas'
 import type { Lote } from './supabase'
 
@@ -54,7 +54,10 @@ export function Productos({ tiendaId }: { tiendaId: number }) {
                   <div>
                     <b>{formatoFecha(l.fecha_caducidad)}</b>
                     <Etiquetas lote={l} />
-                    <div className="ayuda">{textoDias(diasHasta(l.fecha_caducidad))}</div>
+                    <div className="ayuda">
+                      {textoDias(diasHasta(l.fecha_caducidad))}
+                      <Autor lote={l} />
+                    </div>
                   </div>
                   <Acciones lote={l} onEstado={cambiarEstado} onCantidad={cambiarCantidad} onRecargar={recargar} />
                 </div>

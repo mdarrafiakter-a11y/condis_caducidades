@@ -6,7 +6,7 @@ import { hoy, sumarDias } from './fechas'
 type Fila = Record<string, any>
 type Tablas = Record<string, Fila[]>
 
-const CLAVE = 'demo_caducidades_v2'
+const CLAVE = 'demo_caducidades_v3'
 const USUARIO = { id: 'demo-dueno', email: 'papa@demo' }
 
 function datosIniciales(): Tablas {
@@ -23,7 +23,7 @@ function datosIniciales(): Tablas {
   let n = 0
   const lote = (tienda_id: number, ean: string, dias: number, cantidad: number, estado = 'activo', extra: Fila = {}) => ({
     id: `lote-${++n}`, tienda_id, ean, fecha_caducidad: d(dias), cantidad, estado, descuento: null,
-    retirado_en: null, ...extra,
+    retirado_en: null, creado_por_email: n % 3 ? 'laura@demo' : 'papa@demo', ...extra,
   })
   const P = productos.map((p) => String(p.ean))
   const ahora = new Date().toISOString()
@@ -50,7 +50,7 @@ function datosIniciales(): Tablas {
     ],
     productos,
     lotes,
-    ajustes: [{ id: 1, dias_aviso: 3, descuento_pronto: 30, descuento_ultimo_dia: 50 }],
+    ajustes: [{ id: 1, dias_aviso: 3, descuento_pronto: 30, descuento_ultimo_dia: 50, dias_traspaso: 6, unidades_traspaso: 5 }],
     destinatarios: [{ id: 1, nombre: 'Papá', telefono: '34600000000', tienda_id: null, activo: true }],
     revisiones: [],
     traspasos: [{
@@ -123,7 +123,7 @@ class Consulta implements PromiseLike<any> {
     if (this.modo === 'insert') {
       for (const d of ([] as Fila[]).concat(this.datos)) {
         const fila: Fila = { ...d }
-        if (t === 'lotes') Object.assign(fila, { id: `lote-${Date.now()}-${Math.random()}`, estado: 'activo', descuento: null, retirado_en: null, cantidad: d.cantidad ?? 1 })
+        if (t === 'lotes') Object.assign(fila, { id: `lote-${Date.now()}-${Math.random()}`, estado: 'activo', descuento: null, retirado_en: null, cantidad: d.cantidad ?? 1, creado_por_email: USUARIO.email })
         else if (!('id' in fila) && t !== 'productos') fila.id = sigId(t)
         if (t === 'revisiones') {
           if (db.revisiones.some((r) => r.tienda_id === d.tienda_id && r.fecha === d.fecha))
