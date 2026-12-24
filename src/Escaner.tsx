@@ -2,7 +2,15 @@ import { useEffect, useRef } from 'react'
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
 
 // Abre la cámara trasera y devuelve el primer código de barras que lee.
-export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void; onCerrar: () => void }) {
+export function Escaner({
+  onCodigo,
+  onCerrar,
+  mensaje,
+}: {
+  onCodigo: (c: string) => void
+  onCerrar: () => void
+  mensaje?: string
+}) {
   const video = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -23,7 +31,6 @@ export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void;
         if (terminado) c.stop()
       })
       .catch(() => {
-        alert('No se pudo abrir la cámara. Revisa los permisos o escribe el código a mano.')
         onCerrar()
       })
     return () => {
@@ -36,7 +43,8 @@ export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void;
     <div className="escaner">
       <video ref={video} muted playsInline />
       <div className="mira" />
-      <button className="secundario" onClick={onCerrar}>Cancelar</button>
+      <p className="escaner-texto">{mensaje || 'Apunta al código de barras'}</p>
+      <button className="secundario" onClick={onCerrar}>⌨️ Escribir el código</button>
     </div>
   )
 }

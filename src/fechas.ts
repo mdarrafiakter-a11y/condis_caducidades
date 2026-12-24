@@ -24,3 +24,15 @@ export function textoDias(dias: number): string {
   if (dias === 1) return 'Caduca mañana'
   return `Caduca en ${dias} días`
 }
+
+// Color según lo cerca que está la fecha: rojo (caducado u hoy), naranja (3 días), verde.
+export function colorDias(dias: number): 'rojo' | 'naranja' | 'verde' {
+  if (dias <= 0) return 'rojo'
+  if (dias <= 3) return 'naranja'
+  return 'verde'
+}
+
+export const MESES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+]

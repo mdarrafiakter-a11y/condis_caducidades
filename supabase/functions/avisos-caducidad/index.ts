@@ -7,10 +7,13 @@
 //   WHATSAPP_TEMPLATE         nombre de la plantilla aprobada (por defecto aviso_caducidad)
 //   WHATSAPP_LANG             idioma de la plantilla (por defecto es)
 //   GRAPH_API_VERSION         versión de la API de Meta (por defecto v23.0)
-//   DIAS_AVISO                días de antelación (por defecto 3)
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   claves para las notificaciones en el móvil
+//   VAPID_SUBJECT             mailto: de contacto para las notificaciones
+// Los días de antelación se leen de la tabla ajustes (se cambian en la app).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase automáticamente.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3";
 
 type Lote = {
   tienda_id: number;
@@ -74,19 +77,29 @@ async function enviarWhatsApp(telefono: string, tienda: string, texto: string) {
 Deno.serve(async () => {
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   const hoy = hoyMadrid();
-  const limite = sumarDias(hoy, Number(env("DIAS_AVISO", "3")));
+  const { data: ajustes } = await db.from("ajustes").select("dias_aviso").maybeSingle();
+  const limite = sumarDias(hoy, ajustes?.dias_aviso ?? 3);
 
-  const [{ data: lotes, error: e1 }, { data: tiendas, error: e2 }, { data: destinatarios, error: e3 }] =
-    await Promise.all([
+  const [
+    { data: lotes, error: e1 },
+    { data: tiendas, error: e2 },
+    { data: destinatarios, error: e3 },
+    { data: suscripciones, error: e4 },
+  ] = await Promise.all([
       db.from("lotes").select("tienda_id, fecha_caducidad, cantidad, productos(nombre)")
         .in("estado", ["activo", "rebajado"]).lte("fecha_caducidad", limite).order("fecha_caducidad"),
       db.from("tiendas").select("id, nombre"),
       db.from("destinatarios").select("telefono, tienda_id").eq("activo", true),
+      db.from("suscripciones_push").select("id, endpoint, p256dh, auth, tienda_id"),
     ]);
-  const err = e1 ?? e2 ?? e3;
+  const err = e1 ?? e2 ?? e3 ?? e4;
   if (err) return new Response(JSON.stringify({ error: err.message }), { status: 500 });
 
   const simular = !env("WHATSAPP_TOKEN");
+  const conPush = !!env("VAPID_PRIVATE_KEY");
+  if (conPush) {
+    webpush.setVapidDetails(env("VAPID_SUBJECT", "mailto:avisos@example.com"), env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
+  }
   const resultado: unknown[] = [];
 
   for (const t of tiendas ?? []) {
@@ -100,6 +113,26 @@ Deno.serve(async () => {
         resultado.push({ tienda: t.nombre, telefono: d.telefono, texto, enviado: !simular });
       } catch (e) {
         resultado.push({ tienda: t.nombre, telefono: d.telefono, error: String(e) });
+      }
+    }
+
+    // Notificación en los móviles que tienen elegida esta tienda.
+    if (!conPush) continue;
+    const caducados = deTienda.filter((l) => l.fecha_caducidad < hoy).length;
+    const pronto = deTienda.length - caducados;
+    const titulo = `${t.nombre}: ${pronto} productos caducan pronto` + (caducados ? `, ${caducados} caducados` : "");
+    for (const s of (suscripciones ?? []).filter((s) => s.tienda_id === t.id)) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ titulo, texto: texto.slice(0, 200), tag: `caducidades-${t.id}` }),
+        );
+        resultado.push({ tienda: t.nombre, push: s.id, enviado: true });
+      } catch (e) {
+        const codigo = (e as { statusCode?: number }).statusCode;
+        // 404/410: el móvil ya no acepta notificaciones; se borra la suscripción.
+        if (codigo === 404 || codigo === 410) await db.from("suscripciones_push").delete().eq("id", s.id);
+        resultado.push({ tienda: t.nombre, push: s.id, error: String(e) });
       }
     }
   }

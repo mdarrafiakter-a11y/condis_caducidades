@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { supabase, type Lote } from './supabase'
+import { useApp } from './contexto'
+import type { AccionesLote } from './lotes'
+import { colorDias, diasHasta, formatoFecha, textoDias } from './fechas'
+import { descuentoSugerido, useAjustes } from './ajustes'
+
+export function Foto({ url, nombre, grande }: { url?: string | null; nombre: string; grande?: boolean }) {
+  const clase = grande ? 'foto grande-foto' : 'foto'
+  if (url) return <img className={clase} src={url} alt={nombre} loading="lazy" />
+  return <div className={clase + ' sin-foto'}>{nombre.slice(0, 1).toUpperCase()}</div>
+}
+
+export function Etiquetas({ lote }: { lote: Lote }) {
+  const ajustes = useAjustes()
+  const dias = diasHasta(lote.fecha_caducidad)
+  if (lote.estado === 'rebajado')
+    return <span className="etiqueta">Rebajado{lote.descuento ? ` −${lote.descuento}%` : ''}</span>
+  if (dias < 0) return <span className="etiqueta roja">Retirar</span>
+  const d = descuentoSugerido(dias, ajustes)
+  return d ? <span className="etiqueta sugerida">Rebajar −{d}%</span> : null
+}
+
+// Botones de unidades, rebajar, retirado y vendido.
+// Enviar unidades de este producto a otra tienda.
+function Pasar({ lote, onHecho }: { lote: Lote; onHecho: () => void }) {
+  const { tiendas, tiendaId } = useApp()
+  const otras = tiendas.filter((t) => t.id !== tiendaId)
+  const [destino, setDestino] = useState(otras[0]?.id ?? 0)
+  const [cantidad, setCantidad] = useState(lote.cantidad)
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar() {
+    setEnviando(true)
+    const { error } = await supabase.rpc('enviar_traspaso', { p_lote: lote.id, p_destino: destino, p_cantidad: cantidad })
+    setEnviando(false)
+    if (error) return setError(error.message)
+    onHecho()
+  }
+
+  return (
+    <div className="pasar">
+      <b>Pasar a otra tienda</b>
+      <select value={destino} onChange={(e) => setDestino(Number(e.target.value))}>
+        {otras.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+      </select>
+      <div className="contador">
+        <button type="button" onClick={() => setCantidad(Math.max(1, cantidad - 1))}>−</button>
+        <input type="number" value={cantidad} min={1} max={lote.cantidad}
+          onChange={(e) => setCantidad(Math.min(lote.cantidad, Math.max(1, Number(e.target.value) || 1)))} />
+        <button type="button" onClick={() => setCantidad(Math.min(lote.cantidad, cantidad + 1))}>+</button>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <button className="grande" disabled={enviando} onClick={enviar}>Enviar {cantidad} ud</button>
+    </div>
+  )
+}
+
+export function Acciones({ lote, onEstado, onCantidad, onRecargar }: { lote: Lote } & AccionesLote) {
+  const ajustes = useAjustes()
+  const [pasando, setPasando] = useState(false)
+  const dias = diasHasta(lote.fecha_caducidad)
+  const sugerido = descuentoSugerido(dias, ajustes)
+  return (
+    <div className="acciones">
+      <span className="unidades">
+        <button onClick={() => onCantidad(lote, -1)} aria-label="Quitar una unidad">−</button>
+        <b>{lote.cantidad} ud</b>
+        <button onClick={() => onCantidad(lote, 1)} aria-label="Añadir una unidad">+</button>
+      </span>
+      {lote.estado !== 'rebajado' && dias >= 0 && (
+        <button className={sugerido ? 'destacado' : ''} onClick={() => onEstado(lote, 'rebajado', sugerido)}>
+          Rebajar{sugerido ? ` −${sugerido}%` : ''}
+        </button>
+      )}
+      <button className={dias < 0 ? 'destacado rojo' : ''} onClick={() => onEstado(lote, 'retirado')}>Retirado</button>
+      <button onClick={() => onEstado(lote, 'vendido')}>Vendido</button>
+      {dias >= 0 && <button onClick={() => setPasando(!pasando)}>⇄ Pasar</button>}
+      {pasando && <Pasar lote={lote} onHecho={() => { setPasando(false); onRecargar() }} />}
+    </div>
+  )
+}
+
+export function FilaLote({ lote, conFecha = true, ...acciones }: { lote: Lote; conFecha?: boolean } & AccionesLote) {
+  const dias = diasHasta(lote.fecha_caducidad)
+  const nombre = lote.productos?.nombre ?? lote.ean
+  return (
+    <div className={`lote ${colorDias(dias)}`}>
+      <Foto url={lote.productos?.foto_url} nombre={nombre} />
+      <div className="lote-info">
+        <strong>{nombre}</strong> <Etiquetas lote={lote} />
+        <div className="ayuda">
+          {conFecha && <>{formatoFecha(lote.fecha_caducidad)} · </>}
+          {textoDias(dias)}
+        </div>
+        <Acciones lote={lote} {...acciones} />
+      </div>
+    </div>
+  )
+}
