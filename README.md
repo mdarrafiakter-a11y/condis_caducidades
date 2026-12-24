@@ -5,7 +5,7 @@ producto que entra, ponen la fecha de caducidad y la app avisa por WhatsApp ante
 
 ## Qué hace
 
-- **Elegir tienda:** al abrir la app se elige la tienda (La Granda, El Pla, Vilafranca o Gasolinera).
+- **Elegir tienda:** al abrir la app se elige la tienda (La Granada, El Pla, Vilafranca o Gasolinera).
   El móvil la recuerda y se cambia tocando el nombre arriba.
 - **Inicio:** calendario del mes con los productos que caducan cada día, resumen de caducados, de los
   que caducan hoy y de los próximos días, y la **revisión diaria** de estantería (queda apuntado quién

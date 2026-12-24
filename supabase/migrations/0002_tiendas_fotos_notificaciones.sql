@@ -5,7 +5,7 @@
 --  * Foto de cada producto (se guarda en Storage y se comparte entre las cuatro tiendas).
 --  * Suscripciones para las notificaciones en el móvil.
 
-update public.tiendas set nombre = 'Condis La Granda' where id = 1;
+update public.tiendas set nombre = 'Condis La Granada' where id = 1;
 update public.tiendas set nombre = 'Condis El Pla' where id = 2;
 update public.tiendas set nombre = 'Condis Vilafranca' where id = 3;
 update public.tiendas set nombre = 'Condis Gasolinera' where id = 4;

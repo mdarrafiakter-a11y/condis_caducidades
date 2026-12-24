@@ -6,7 +6,7 @@ import { hoy, sumarDias } from './fechas'
 type Fila = Record<string, any>
 type Tablas = Record<string, Fila[]>
 
-const CLAVE = 'demo_caducidades_v1'
+const CLAVE = 'demo_caducidades_v2'
 const USUARIO = { id: 'demo-dueno', email: 'papa@demo' }
 
 function datosIniciales(): Tablas {
@@ -40,7 +40,7 @@ function datosIniciales(): Tablas {
   ]
   return {
     tiendas: [
-      { id: 1, nombre: 'Condis La Granda' }, { id: 2, nombre: 'Condis El Pla' },
+      { id: 1, nombre: 'Condis La Granada' }, { id: 2, nombre: 'Condis El Pla' },
       { id: 3, nombre: 'Condis Vilafranca' }, { id: 4, nombre: 'Condis Gasolinera' },
     ],
     perfiles: [
