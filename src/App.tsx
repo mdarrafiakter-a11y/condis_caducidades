@@ -16,7 +16,7 @@ import { SelectorIdioma } from './SelectorIdioma'
 type Pestana = 'inicio' | 'escanear' | 'productos' | 'perdidas' | 'ajustes'
 
 function Login() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => localStorage.getItem('ultimo_email') || '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [entrando, setEntrando] = useState(false)
@@ -27,14 +27,15 @@ function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setEntrando(false)
     if (error) setError(t('loginMal'))
+    else localStorage.setItem('ultimo_email', email.trim())
   }
 
   return (
     <form className="tarjeta login" onSubmit={entrar}>
       <div className="logo">📅</div>
       <h1>{t('app')}</h1>
-      <input type="email" placeholder={t('usuario')} value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder={t('contrasena')} value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <input type="email" name="email" autoComplete="username" placeholder={t('usuario')} value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input type="password" name="password" autoComplete="current-password" placeholder={t('contrasena')} value={password} onChange={(e) => setPassword(e.target.value)} required />
       {error && <p className="error">{error}</p>}
       <button className="grande" disabled={entrando}>{t('entrar')}</button>
       <SelectorIdioma />
@@ -145,7 +146,7 @@ export default function App() {
               {notificacionesDisponibles() && !avisos && (
                 <button className="secundario" onClick={activarAvisos} title={t('activarAvisos')}>🔔</button>
               )}
-              <button className="secundario" onClick={() => supabase.auth.signOut()}>{MODO_DEMO ? t('reiniciar') : t('salir')}</button>
+              <button className="secundario" onClick={() => (MODO_DEMO || confirm(t('seguroSalir'))) && supabase.auth.signOut()}>{MODO_DEMO ? t('reiniciar') : t('salir')}</button>
             </div>
           </header>
           <main>
