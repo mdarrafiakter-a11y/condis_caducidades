@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, type Revision as TRevision } from './supabase'
 import { hoy } from './fechas'
+import { localeActual, t } from './i18n'
 
 // Revisión diaria: un empleado confirma que ha mirado en la estantería los productos de la lista.
 export function Revision({ tiendaId, pendientes }: { tiendaId: number; pendientes: number }) {
@@ -34,22 +35,22 @@ export function Revision({ tiendaId, pendientes }: { tiendaId: number; pendiente
 
   if (revision === undefined) return null
   if (revision) {
-    const hora = new Date(revision.hecha_en).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-    const quien = revision.usuario_email?.split('@')[0] ?? 'alguien'
-    return <div className="revision hecha">✓ Revisión de hoy hecha por <b>{quien}</b> a las {hora}</div>
+    const hora = new Date(revision.hecha_en).toLocaleTimeString(localeActual(), { hour: '2-digit', minute: '2-digit' })
+    const quien = revision.usuario_email?.split('@')[0] ?? t('alguien')
+    return <div className="revision hecha">{t('revisionHechaPor', { quien, hora })}</div>
   }
   return (
     <div className="revision">
       <div>
-        <b>Revisión de hoy</b>
+        <b>{t('revisionHoy')}</b>
         <div className="ayuda">
           {pendientes > 0
-            ? `Mira en la estantería los ${pendientes} productos de abajo: retira los caducados y rebaja los que tocan.`
-            : 'Hoy no hay productos por revisar.'}
+            ? t('revisionMira', { n: pendientes })
+            : t('revisionNada')}
         </div>
         {error && <p className="error">{error}</p>}
       </div>
-      <button className="grande" onClick={marcar}>Revisión hecha</button>
+      <button className="grande" onClick={marcar}>{t('revisionHecha')}</button>
     </div>
   )
 }

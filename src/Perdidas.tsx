@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { Foto } from './FilaLote'
-import { MESES, hoy } from './fechas'
+import { hoy, nombreMes } from './fechas'
 import { useApp } from './contexto'
+import { localeActual, t } from './i18n'
 
 type Tirado = {
   tienda_id: number
@@ -11,7 +12,7 @@ type Tirado = {
   productos: { nombre: string; foto_url: string | null; precio_coste: number | null } | null
 }
 
-const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
+const euros = (n: number) => n.toLocaleString(localeActual(), { style: 'currency', currency: 'EUR' })
 
 // Resumen mensual de lo que se ha tirado en cada tienda y cuánto dinero supone.
 export function Perdidas() {
@@ -71,21 +72,21 @@ export function Perdidas() {
   return (
     <div>
       <div className="cal-cabecera tarjeta">
-        <button onClick={() => moverMes(-1)} aria-label="Mes anterior">‹</button>
-        <strong>{MESES[mes.mes]} {mes.anio}</strong>
-        <button onClick={() => moverMes(1)} aria-label="Mes siguiente">›</button>
+        <button onClick={() => moverMes(-1)} aria-label={t('mesAnterior')}>‹</button>
+        <strong>{nombreMes(mes.mes)} {mes.anio}</strong>
+        <button onClick={() => moverMes(1)} aria-label={t('mesSiguiente')}>›</button>
       </div>
       {error && <p className="error">{error}</p>}
 
       <div className="tarjeta">
         <div className="total-perdido">{euros(total)}</div>
-        <p className="ayuda centro-texto">perdidos en productos tirados este mes</p>
-        {tiendas.map((t) => {
-          const v = porTienda.get(t.id) ?? { euros: 0, unidades: 0 }
+        <p className="ayuda centro-texto">{t('perdidosMes')}</p>
+        {tiendas.map((ti) => {
+          const v = porTienda.get(ti.id) ?? { euros: 0, unidades: 0 }
           return (
-            <div key={t.id} className="fila-tienda">
-              <span>{t.nombre}</span>
-              <span className="ayuda">{v.unidades} ud</span>
+            <div key={ti.id} className="fila-tienda">
+              <span>{ti.nombre}</span>
+              <span className="ayuda">{v.unidades} {t('ud')}</span>
               <b>{euros(v.euros)}</b>
             </div>
           )
@@ -94,37 +95,36 @@ export function Perdidas() {
 
       {sinPrecio.length > 0 && (
         <section className="tarjeta">
-          <h2>Falta el precio de coste</h2>
+          <h2>{t('faltaPrecio')}</h2>
           <p className="ayuda">
-            Estos productos se han tirado pero no tienen precio, así que no cuentan en el total. Escribe lo que os cuesta
-            cada unidad.
+            {t('faltaPrecioAyuda')}
           </p>
           {sinPrecio.map(([ean, p]) => (
             <div key={ean} className="fila-precio">
               <Foto url={p.foto} nombre={p.nombre} />
-              <span>{p.nombre} <small className="ayuda">({p.unidades} ud)</small></span>
-              <input inputMode="decimal" placeholder="€/ud" onBlur={(e) => ponerPrecio(ean, e.target.value)} />
+              <span>{p.nombre} <small className="ayuda">({p.unidades} {t('ud')})</small></span>
+              <input inputMode="decimal" placeholder={t('euroUd')} onBlur={(e) => ponerPrecio(ean, e.target.value)} />
             </div>
           ))}
         </section>
       )}
 
       <section>
-        <h2>Productos más tirados</h2>
-        {porProducto.length === 0 && <p className="ayuda">Este mes no se ha tirado nada. 👏</p>}
+        <h2>{t('masTirados')}</h2>
+        {porProducto.length === 0 && <p className="ayuda">{t('nadaTirado')}</p>}
         {porProducto.slice(0, 20).map(([ean, p]) => (
           <div key={ean} className="lote">
             <Foto url={p.foto} nombre={p.nombre} />
             <div className="lote-info">
               <strong>{p.nombre}</strong>
               <div className="ayuda">
-                {p.unidades} ud tiradas{p.precio != null ? ` · ${euros(p.euros)}` : ' · sin precio'}
+                {t('udTiradas', { n: p.unidades })}{p.precio != null ? ` · ${euros(p.euros)}` : ` · ${t('sinPrecio')}`}
               </div>
             </div>
           </div>
         ))}
         {porProducto.length > 0 && (
-          <p className="ayuda">Si un producto sale aquí cada mes, conviene pedir menos cantidad.</p>
+          <p className="ayuda">{t('pedirMenos')}</p>
         )}
       </section>
     </div>

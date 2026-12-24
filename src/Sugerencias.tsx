@@ -5,6 +5,7 @@ import { convienePasar, useAjustes } from './ajustes'
 import { diasHasta } from './fechas'
 import { nombreTienda, useApp } from './contexto'
 import type { AccionesLote } from './lotes'
+import { t } from './i18n'
 
 // Productos con muchas unidades que caducan en unos días: mejor pasarlos a otra tienda antes de tener que rebajarlos.
 // Para cada uno propone la tienda que menos unidades tiene de ese producto.
@@ -33,12 +34,12 @@ export function SugerenciasTraspaso({ lotes, ...acciones }: { lotes: Lote[] } & 
       enOtras.filter((l) => l.tienda_id === id && l.ean === ean).reduce((s, l) => s + l.cantidad, 0)
     const mejor = otras.reduce((a, b) => (unidades(b.id) < unidades(a.id) ? b : a), otras[0])
     const u = unidades(mejor.id)
-    return { id: mejor.id, nota: `💡 ${nombreTienda(tiendas, mejor.id)} ${u ? `solo tiene ${u} ud` : 'no tiene'}: pásaselo antes de tener que rebajarlo.` }
+    return { id: mejor.id, nota: u ? t('notaTiene', { tienda: nombreTienda(tiendas, mejor.id), n: u }) : t('notaNoTiene', { tienda: nombreTienda(tiendas, mejor.id) }) }
   }
 
   return (
     <section>
-      <h2 className="azul">⇄ Mejor pasarlos a otra tienda</h2>
+      <h2 className="azul">{t('mejorPasar')}</h2>
       {candidatos.map((l) => {
         const m = mejorTienda(l.ean)
         return <FilaLote key={l.id} lote={l} nota={m.nota} tiendaSugerida={m.id} {...acciones} />

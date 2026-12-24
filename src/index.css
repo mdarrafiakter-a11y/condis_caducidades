@@ -187,3 +187,5 @@ header .tienda-actual span { color: var(--gris); }
 h2.azul { color: var(--principal); }
 .etiqueta.pasar-et { background: #e8f0fd; color: var(--principal); }
 .nota { font-size: 0.82rem; background: #e8f0fd; color: #17407f; border-radius: 8px; padding: 0.35rem 0.5rem; margin-top: 0.35rem; }
+select.selector-idioma { width: auto; margin: 0; padding: 0.45rem 0.4rem; font-size: 0.85rem; border-radius: 10px; }
+.login select.selector-idioma, .elegir-tienda select.selector-idioma { align-self: center; margin-top: 0.5rem; }

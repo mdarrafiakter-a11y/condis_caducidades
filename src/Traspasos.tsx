@@ -3,6 +3,7 @@ import { supabase, type Traspaso } from './supabase'
 import { Foto } from './FilaLote'
 import { formatoFecha } from './fechas'
 import { nombreTienda, useApp } from './contexto'
+import { t } from './i18n'
 
 // Productos que otra tienda ha enviado a esta y que hay que confirmar al llegar.
 export function PorRecibir({ tiendaId, onRecibido }: { tiendaId: number; onRecibido: () => void }) {
@@ -25,8 +26,8 @@ export function PorRecibir({ tiendaId, onRecibido }: { tiendaId: number; onRecib
     cargar()
   }, [cargar])
 
-  async function recibir(t: Traspaso) {
-    const { error } = await supabase.rpc('recibir_traspaso', { p_traspaso: t.id })
+  async function recibir(tr: Traspaso) {
+    const { error } = await supabase.rpc('recibir_traspaso', { p_traspaso: tr.id })
     if (error) return setError(error.message)
     cargar()
     onRecibido()
@@ -35,20 +36,20 @@ export function PorRecibir({ tiendaId, onRecibido }: { tiendaId: number; onRecib
   if (lista.length === 0) return null
   return (
     <section>
-      <h2>📦 Por recibir de otras tiendas</h2>
+      <h2>{t('porRecibir')}</h2>
       {error && <p className="error">{error}</p>}
-      {lista.map((t) => {
-        const nombre = t.productos?.nombre ?? t.ean
+      {lista.map((tr) => {
+        const nombre = tr.productos?.nombre ?? tr.ean
         return (
-          <div key={t.id} className="lote azul">
-            <Foto url={t.productos?.foto_url} nombre={nombre} />
+          <div key={tr.id} className="lote azul">
+            <Foto url={tr.productos?.foto_url} nombre={nombre} />
             <div className="lote-info">
               <strong>{nombre}</strong>
               <div className="ayuda">
-                {t.cantidad} ud · caduca el {formatoFecha(t.fecha_caducidad)} · desde {nombreTienda(tiendas, t.tienda_origen)}
+                {tr.cantidad} {t('ud')} · {t('caducaEl', { fecha: formatoFecha(tr.fecha_caducidad) })} · {t('desde', { tienda: nombreTienda(tiendas, tr.tienda_origen) })}
               </div>
               <div className="acciones">
-                <button className="destacado" onClick={() => recibir(t)}>✓ Recibido</button>
+                <button className="destacado" onClick={() => recibir(tr)}>{t('recibido')}</button>
               </div>
             </div>
           </div>

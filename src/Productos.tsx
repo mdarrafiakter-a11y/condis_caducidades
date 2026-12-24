@@ -3,6 +3,7 @@ import { useLotes } from './lotes'
 import { Acciones, Autor, Etiquetas, Foto } from './FilaLote'
 import { colorDias, diasHasta, formatoFecha, textoDias } from './fechas'
 import type { Lote } from './supabase'
+import { t } from './i18n'
 
 // Todos los productos de la tienda, agrupados, con cada fecha y sus unidades.
 export function Productos({ tiendaId }: { tiendaId: number }) {
@@ -13,21 +14,21 @@ export function Productos({ tiendaId }: { tiendaId: number }) {
   const grupos = useMemo(() => {
     const m = new Map<string, Lote[]>()
     for (const l of lotes) m.set(l.ean, [...(m.get(l.ean) ?? []), l])
-    const t = texto.trim().toLowerCase()
+    const q = texto.trim().toLowerCase()
     return [...m.values()]
-      .filter((ls) => !t || ls[0].productos?.nombre.toLowerCase().includes(t) || ls[0].ean.includes(t))
+      .filter((ls) => !q || ls[0].productos?.nombre.toLowerCase().includes(q) || ls[0].ean.includes(q))
       .sort((a, b) => a[0].fecha_caducidad.localeCompare(b[0].fecha_caducidad))
   }, [lotes, texto])
 
   return (
     <div>
       <div className="filtros">
-        <input placeholder="🔍 Buscar producto" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <button className="secundario" onClick={recargar} aria-label="Actualizar">↻</button>
+        <input placeholder={t('buscar')} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button className="secundario" onClick={recargar} aria-label={t('actualizar')}>↻</button>
       </div>
       {error && <p className="error">{error}</p>}
-      {cargando && <p>Cargando…</p>}
-      {!cargando && grupos.length === 0 && <p className="ayuda">No hay productos. Escanea el primero.</p>}
+      {cargando && <p>{t('cargando')}</p>}
+      {!cargando && grupos.length === 0 && <p className="ayuda">{t('sinProductos')}</p>}
 
       {grupos.map((ls) => {
         const p = ls[0]
@@ -42,7 +43,7 @@ export function Productos({ tiendaId }: { tiendaId: number }) {
               <div className="lote-info">
                 <strong>{nombre}</strong>
                 <div className="ayuda">
-                  {unidades} ud · {ls.length === 1 ? '1 fecha' : `${ls.length} fechas`} · próxima: {formatoFecha(p.fecha_caducidad)}
+                  {unidades} {t('ud')} · {ls.length === 1 ? t('unaFecha') : t('nFechas', { n: ls.length })} · {t('proxima', { fecha: formatoFecha(p.fecha_caducidad) })}
                 </div>
                 <div className={`dias ${colorDias(dias)}`}>{textoDias(dias)}</div>
               </div>

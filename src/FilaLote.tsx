@@ -4,6 +4,7 @@ import { useApp } from './contexto'
 import type { AccionesLote } from './lotes'
 import { colorDias, diasHasta, formatoFecha, textoDias } from './fechas'
 import { convienePasar, descuentoSugerido, useAjustes } from './ajustes'
+import { t } from './i18n'
 
 export function Foto({ url, nombre, grande }: { url?: string | null; nombre: string; grande?: boolean }) {
   const clase = grande ? 'foto grande-foto' : 'foto'
@@ -15,11 +16,11 @@ export function Etiquetas({ lote }: { lote: Lote }) {
   const ajustes = useAjustes()
   const dias = diasHasta(lote.fecha_caducidad)
   if (lote.estado === 'rebajado')
-    return <span className="etiqueta">Rebajado{lote.descuento ? ` −${lote.descuento}%` : ''}</span>
-  if (dias < 0) return <span className="etiqueta roja">Retirar</span>
-  if (convienePasar(dias, lote.cantidad, ajustes)) return <span className="etiqueta pasar-et">Pasar a otra tienda</span>
+    return <span className="etiqueta">{t('rebajado')}{lote.descuento ? ` −${lote.descuento}%` : ''}</span>
+  if (dias < 0) return <span className="etiqueta roja">{t('retirar')}</span>
+  if (convienePasar(dias, lote.cantidad, ajustes)) return <span className="etiqueta pasar-et">{t('pasarOtra')}</span>
   const d = descuentoSugerido(dias, ajustes)
-  return d ? <span className="etiqueta sugerida">Rebajar −{d}%</span> : null
+  return d ? <span className="etiqueta sugerida">{t('rebajar')} −{d}%</span> : null
 }
 
 // Botones de unidades, rebajar, retirado y vendido.
@@ -42,7 +43,7 @@ function Pasar({ lote, sugerida, onHecho }: { lote: Lote; sugerida?: number; onH
 
   return (
     <div className="pasar">
-      <b>Pasar a otra tienda</b>
+      <b>{t('pasarOtra')}</b>
       <select value={destino} onChange={(e) => setDestino(Number(e.target.value))}>
         {otras.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
       </select>
@@ -53,7 +54,7 @@ function Pasar({ lote, sugerida, onHecho }: { lote: Lote; sugerida?: number; onH
         <button type="button" onClick={() => setCantidad(Math.min(lote.cantidad, cantidad + 1))}>+</button>
       </div>
       {error && <p className="error">{error}</p>}
-      <button className="grande" disabled={enviando} onClick={enviar}>Enviar {cantidad} ud</button>
+      <button className="grande" disabled={enviando} onClick={enviar}>{t('enviarUd', { n: cantidad })}</button>
     </div>
   )
 }
@@ -72,20 +73,20 @@ export function Acciones({
   return (
     <div className="acciones">
       <span className="unidades">
-        <button onClick={() => onCantidad(lote, -1)} aria-label="Quitar una unidad">−</button>
-        <b>{lote.cantidad} ud</b>
-        <button onClick={() => onCantidad(lote, 1)} aria-label="Añadir una unidad">+</button>
+        <button onClick={() => onCantidad(lote, -1)} aria-label={t('quitarUnidad')}>−</button>
+        <b>{lote.cantidad} {t('ud')}</b>
+        <button onClick={() => onCantidad(lote, 1)} aria-label={t('anadirUnidad')}>+</button>
       </span>
       {lote.estado !== 'rebajado' && dias >= 0 && (
         <button className={sugerido ? 'destacado' : ''} onClick={() => onEstado(lote, 'rebajado', sugerido)}>
-          Rebajar{sugerido ? ` −${sugerido}%` : ''}
+          {t('rebajar')}{sugerido ? ` −${sugerido}%` : ''}
         </button>
       )}
-      <button className={dias < 0 ? 'destacado rojo' : ''} onClick={() => onEstado(lote, 'retirado')}>Retirado</button>
-      <button onClick={() => onEstado(lote, 'vendido')}>Vendido</button>
+      <button className={dias < 0 ? 'destacado rojo' : ''} onClick={() => onEstado(lote, 'retirado')}>{t('retirado')}</button>
+      <button onClick={() => onEstado(lote, 'vendido')}>{t('vendido')}</button>
       {dias >= 0 && (
         <button className={convienePasar(dias, lote.cantidad, ajustes) ? 'destacado' : ''} onClick={() => setPasando(!pasando)}>
-          ⇄ Pasar
+          {t('pasar')}
         </button>
       )}
       {pasando && <Pasar lote={lote} sugerida={tiendaSugerida} onHecho={() => { setPasando(false); onRecargar() }} />}
@@ -95,7 +96,7 @@ export function Acciones({
 
 export function Autor({ lote }: { lote: Lote }) {
   if (!lote.creado_por_email) return null
-  return <> · puesto por {lote.creado_por_email.split('@')[0]}</>
+  return <>{t('puestoPor', { quien: lote.creado_por_email.split('@')[0] })}</>
 }
 
 export function FilaLote({

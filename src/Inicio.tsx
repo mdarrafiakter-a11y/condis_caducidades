@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useLotes } from './lotes'
 import { FilaLote } from './FilaLote'
-import { MESES, colorDias, diasHasta, formatoFecha, hoy } from './fechas'
+import { colorDias, diasHasta, diasSemana, formatoFecha, hoy, nombreMes } from './fechas'
 import type { Lote } from './supabase'
 import { useAjustes } from './ajustes'
 import { Revision } from './Revision'
 import { PorRecibir } from './Traspasos'
 import { SugerenciasTraspaso } from './Sugerencias'
+import { t } from './i18n'
 
-const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 function diasDelMes(anio: number, mes: number): (string | null)[] {
   const primero = new Date(Date.UTC(anio, mes, 1))
@@ -52,9 +52,9 @@ export function Inicio({ tiendaId }: { tiendaId: number }) {
       {error && <p className="error">{error}</p>}
 
       <div className="resumen">
-        <div className="caja rojo"><b>{caducados.length}</b>caducados</div>
-        <div className="caja rojo"><b>{deHoy.length}</b>caducan hoy</div>
-        <div className="caja naranja"><b>{proximos.length}</b>en {dias_aviso} días</div>
+        <div className="caja rojo"><b>{caducados.length}</b>{t('caducados')}</div>
+        <div className="caja rojo"><b>{deHoy.length}</b>{t('caducanHoyMin')}</div>
+        <div className="caja naranja"><b>{proximos.length}</b>{t('enDias', { n: dias_aviso })}</div>
       </div>
 
       <PorRecibir tiendaId={tiendaId} onRecibido={recargar} />
@@ -63,7 +63,7 @@ export function Inicio({ tiendaId }: { tiendaId: number }) {
 
       {caducados.length > 0 && (
         <section>
-          <h2 className="rojo">⚠️ Caducados: retíralos</h2>
+          <h2 className="rojo">{t('caducadosRetirar')}</h2>
           {caducados.map((l) => <FilaLote key={l.id} lote={l} {...acciones} />)}
         </section>
       )}
@@ -72,12 +72,12 @@ export function Inicio({ tiendaId }: { tiendaId: number }) {
 
       <section className="tarjeta calendario">
         <div className="cal-cabecera">
-          <button onClick={() => moverMes(-1)} aria-label="Mes anterior">‹</button>
-          <strong>{MESES[mes.mes]} {mes.anio}</strong>
-          <button onClick={() => moverMes(1)} aria-label="Mes siguiente">›</button>
+          <button onClick={() => moverMes(-1)} aria-label={t('mesAnterior')}>‹</button>
+          <strong>{nombreMes(mes.mes)} {mes.anio}</strong>
+          <button onClick={() => moverMes(1)} aria-label={t('mesSiguiente')}>›</button>
         </div>
         <div className="cal-grid">
-          {DIAS_SEMANA.map((d) => <div key={d} className="cal-semana">{d}</div>)}
+          {diasSemana().map((d, i) => <div key={i} className="cal-semana">{d}</div>)}
           {diasDelMes(mes.anio, mes.mes).map((f, i) => {
             if (!f) return <div key={'h' + i} />
             const n = porDia.get(f)?.length ?? 0
@@ -96,15 +96,15 @@ export function Inicio({ tiendaId }: { tiendaId: number }) {
       </section>
 
       <section>
-        <h2>{dia === hoyStr ? 'Caducan hoy' : `Caducan el ${formatoFecha(dia)}`}</h2>
-        {cargando && <p>Cargando…</p>}
-        {!cargando && delDia.length === 0 && <p className="ayuda">Ningún producto caduca este día.</p>}
+        <h2>{dia === hoyStr ? t('caducanHoy') : t('caducanEl', { fecha: formatoFecha(dia) })}</h2>
+        {cargando && <p>{t('cargando')}</p>}
+        {!cargando && delDia.length === 0 && <p className="ayuda">{t('ningunoDia')}</p>}
         {delDia.map((l) => <FilaLote key={l.id} lote={l} conFecha={false} {...acciones} />)}
       </section>
 
       {dia === hoyStr && proximos.length > 0 && (
         <section>
-          <h2 className="naranja">Próximos {dias_aviso} días</h2>
+          <h2 className="naranja">{t('proximosDias', { n: dias_aviso })}</h2>
           {proximos.map((l) => <FilaLote key={l.id} lote={l} {...acciones} />)}
         </section>
       )}

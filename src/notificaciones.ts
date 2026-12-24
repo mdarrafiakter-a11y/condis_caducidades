@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { t } from './i18n'
 
 const CLAVE_VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY
 
@@ -19,9 +20,9 @@ function base64AUint8(b64: string): Uint8Array<ArrayBuffer> {
 // Pide permiso y guarda la suscripción de este móvil para la tienda elegida.
 export async function activarNotificaciones(tiendaId: number): Promise<string | null> {
   if (!notificacionesDisponibles())
-    return 'Este móvil no admite notificaciones. En iPhone, primero añade la app a la pantalla de inicio.'
+    return t('notifNoDisponible')
   const permiso = await Notification.requestPermission()
-  if (permiso !== 'granted') return 'No has dado permiso para las notificaciones.'
+  if (permiso !== 'granted') return t('notifSinPermiso')
   const reg = await navigator.serviceWorker.ready
   const sub =
     (await reg.pushManager.getSubscription()) ??

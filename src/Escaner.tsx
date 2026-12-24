@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
+import { t } from './i18n'
 
 // Abre la cámara trasera y devuelve el primer código de barras que lee.
 export function Escaner({
@@ -43,8 +44,8 @@ export function Escaner({
     <div className="escaner">
       <video ref={video} muted playsInline />
       <div className="mira" />
-      <p className="escaner-texto">{mensaje || 'Apunta al código de barras'}</p>
-      <button className="secundario" onClick={onCerrar}>⌨️ Escribir el código</button>
+      <p className="escaner-texto">{mensaje || t('apunta')}</p>
+      <button className="secundario" onClick={onCerrar}>{t('escribirCodigo')}</button>
     </div>
   )
 }

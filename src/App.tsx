@@ -10,6 +10,8 @@ import { Escanear } from './Escanear'
 import { Productos } from './Productos'
 import { Perdidas } from './Perdidas'
 import { Ajustes } from './Ajustes'
+import { idiomaActual, t } from './i18n'
+import { SelectorIdioma } from './SelectorIdioma'
 
 type Pestana = 'inicio' | 'escanear' | 'productos' | 'perdidas' | 'ajustes'
 
@@ -24,17 +26,18 @@ function Login() {
     setEntrando(true)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setEntrando(false)
-    if (error) setError('Usuario o contraseña incorrectos')
+    if (error) setError(t('loginMal'))
   }
 
   return (
     <form className="tarjeta login" onSubmit={entrar}>
       <div className="logo">📅</div>
-      <h1>Caducidades</h1>
-      <input type="email" placeholder="Usuario (email)" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <h1>{t('app')}</h1>
+      <input type="email" placeholder={t('usuario')} value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input type="password" placeholder={t('contrasena')} value={password} onChange={(e) => setPassword(e.target.value)} required />
       {error && <p className="error">{error}</p>}
-      <button className="grande" disabled={entrando}>Entrar</button>
+      <button className="grande" disabled={entrando}>{t('entrar')}</button>
+      <SelectorIdioma />
     </form>
   )
 }
@@ -42,11 +45,12 @@ function Login() {
 function ElegirTienda({ tiendas, onElegir }: { tiendas: Tienda[]; onElegir: (id: number) => void }) {
   return (
     <div className="elegir-tienda">
-      <h1>¿En qué tienda estás?</h1>
+      <h1>{t('queTienda')}</h1>
       {tiendas.map((t) => (
         <button key={t.id} className="boton-tienda" onClick={() => onElegir(t.id)}>🏪 {t.nombre}</button>
       ))}
-      <button className="secundario" onClick={() => supabase.auth.signOut()}>Salir</button>
+      <SelectorIdioma />
+      <button className="secundario" onClick={() => supabase.auth.signOut()}>{t('salir')}</button>
     </div>
   )
 }
@@ -61,6 +65,13 @@ export default function App() {
   const [pestana, setPestana] = useState<Pestana>('inicio')
   const [avisos, setAvisos] = useState(notificacionesActivas())
   const [version, setVersion] = useState(0) // fuerza recargar Inicio y Productos tras escanear
+
+  const [idioma, setIdioma] = useState(idiomaActual())
+  useEffect(() => {
+    const cambiar = () => setIdioma(idiomaActual())
+    window.addEventListener('idioma', cambiar)
+    return () => window.removeEventListener('idioma', cambiar)
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSesion(data.session))
@@ -101,15 +112,15 @@ export default function App() {
 
   if (sesion === undefined) return null
   if (!sesion) return <Login />
-  if (!perfil) return <p className="centro">Cargando…</p>
+  if (!perfil) return <p className="centro">{t('cargando')}</p>
   if (perfil.rol === 'pendiente')
     return (
       <div className="tarjeta centro">
-        <p>Tu usuario está esperando a que el encargado lo apruebe.</p>
-        <button className="secundario" onClick={() => supabase.auth.signOut()}>Salir</button>
+        <p>{t('pendienteAprobar')}</p>
+        <button className="secundario" onClick={() => supabase.auth.signOut()}>{t('salir')}</button>
       </div>
     )
-  if (tiendas.length === 0) return <p className="centro">Cargando…</p>
+  if (tiendas.length === 0) return <p className="centro">{t('cargando')}</p>
   const tienda = tiendas.find((t) => t.id === tiendaId)
   if (!tienda || eligiendo) return <ElegirTienda tiendas={tiendas} onElegir={elegirTienda} />
 
@@ -119,11 +130,10 @@ export default function App() {
   return (
     <AppContext.Provider value={{ tiendas, tiendaId: tienda.id, perfil }}>
       <AjustesContext.Provider value={ajustes}>
-        <div className="app">
+        <div className="app" key={idioma}>
           {MODO_DEMO && (
             <div className="banda-demo">
-              Modo prueba con datos de ejemplo. Los cambios solo se guardan en este móvil.
-              Para probar el escáner sin cámara, escribe 8410000000011.
+              {t('demo')}
             </div>
           )}
           <header>
@@ -131,10 +141,11 @@ export default function App() {
               🏪 <b>{tienda.nombre}</b> <span>▾</span>
             </button>
             <div className="fila-botones">
+              <SelectorIdioma compacto />
               {notificacionesDisponibles() && !avisos && (
-                <button className="secundario" onClick={activarAvisos} title="Activar notificaciones">🔔</button>
+                <button className="secundario" onClick={activarAvisos} title={t('activarAvisos')}>🔔</button>
               )}
-              <button className="secundario" onClick={() => supabase.auth.signOut()}>{MODO_DEMO ? 'Reiniciar' : 'Salir'}</button>
+              <button className="secundario" onClick={() => supabase.auth.signOut()}>{MODO_DEMO ? t('reiniciar') : t('salir')}</button>
             </div>
           </header>
           <main>
@@ -145,16 +156,16 @@ export default function App() {
             {pestana === 'ajustes' && esDueno && <Ajustes onCambio={cargarDatos} />}
           </main>
           <nav>
-            <button className={pestana === 'inicio' ? 'activa' : ''} onClick={ir('inicio')}><span>📅</span>Inicio</button>
+            <button className={pestana === 'inicio' ? 'activa' : ''} onClick={ir('inicio')}><span>📅</span>{t('inicio')}</button>
             <button className={'escanear ' + (pestana === 'escanear' ? 'activa' : '')} onClick={ir('escanear')}>
-              <span>📷</span>Escanear
+              <span>📷</span>{t('escanear')}
             </button>
-            <button className={pestana === 'productos' ? 'activa' : ''} onClick={ir('productos')}><span>📦</span>Productos</button>
+            <button className={pestana === 'productos' ? 'activa' : ''} onClick={ir('productos')}><span>📦</span>{t('productos')}</button>
             {esDueno && (
-              <button className={pestana === 'perdidas' ? 'activa' : ''} onClick={ir('perdidas')}><span>💶</span>Pérdidas</button>
+              <button className={pestana === 'perdidas' ? 'activa' : ''} onClick={ir('perdidas')}><span>💶</span>{t('perdidas')}</button>
             )}
             {esDueno && (
-              <button className={pestana === 'ajustes' ? 'activa' : ''} onClick={ir('ajustes')}><span>⚙️</span>Ajustes</button>
+              <button className={pestana === 'ajustes' ? 'activa' : ''} onClick={ir('ajustes')}><span>⚙️</span>{t('ajustes')}</button>
             )}
           </nav>
         </div>
