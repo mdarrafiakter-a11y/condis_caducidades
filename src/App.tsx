@@ -151,7 +151,7 @@ export default function App() {
           </header>
           <main>
             {pestana === 'inicio' && <Inicio key={`${tienda.id}-${version}`} tiendaId={tienda.id} />}
-            {pestana === 'escanear' && <Escanear tiendaId={tienda.id} onListo={() => setVersion((v) => v + 1)} />}
+            {pestana === 'escanear' && <Escanear tiendaId={tienda.id} onListo={() => setVersion((v) => v + 1)} onSalir={() => setPestana('inicio')} />}
             {pestana === 'productos' && <Productos key={`${tienda.id}-${version}`} tiendaId={tienda.id} />}
             {pestana === 'perdidas' && esDueno && <Perdidas />}
             {pestana === 'ajustes' && esDueno && <Ajustes onCambio={cargarDatos} />}

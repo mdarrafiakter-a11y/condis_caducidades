@@ -204,3 +204,8 @@ select.selector-idioma { width: auto; margin: 0; padding: 0.45rem 0.4rem; font-s
 .escaner .botones-escaner button { background: rgba(255, 255, 255, 0.14); color: #fff; border: none; padding: 0.95rem; font-size: 1.05rem; border-radius: 12px; }
 .escaner .botones-escaner label { display: block; text-align: center; background: rgba(255, 255, 255, 0.14); color: #fff; padding: 0.95rem; font-size: 1.05rem; border-radius: 12px; cursor: pointer; }
 .escaner .botones-escaner input[type=file] { display: none; }
+.escaner .salir-escaner {
+  position: absolute; top: calc(0.8rem + env(safe-area-inset-top)); left: 0.8rem;
+  background: rgba(0, 0, 0, 0.55); color: #fff; border: none; border-radius: 999px;
+  padding: 0.65rem 1.1rem; font-size: 1.05rem; font-weight: 700;
+}

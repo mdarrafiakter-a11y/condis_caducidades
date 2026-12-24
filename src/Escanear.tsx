@@ -30,7 +30,7 @@ async function buscarExterno(ean: string): Promise<Producto | null> {
   }
 }
 
-export function Escanear({ tiendaId, onListo }: { tiendaId: number; onListo: () => void }) {
+export function Escanear({ tiendaId, onListo, onSalir }: { tiendaId: number; onListo: () => void; onSalir: () => void }) {
   const [fase, setFase] = useState<Fase>('camara')
   const [ean, setEan] = useState('')
   const [producto, setProducto] = useState<Producto | null>(null)
@@ -155,7 +155,7 @@ export function Escanear({ tiendaId, onListo }: { tiendaId: number; onListo: () 
   if (fase === 'camara')
     return (
       <Suspense fallback={<p>{t('abriendoCamara')}</p>}>
-        <Escaner onCodigo={onCodigo} onCerrar={cerrarCamara} mensaje={mensaje} />
+        <Escaner onCodigo={onCodigo} onCerrar={cerrarCamara} onSalir={onSalir} mensaje={mensaje} />
       </Suspense>
     )
 

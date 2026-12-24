@@ -36,10 +36,12 @@ async function crearDetector(): Promise<Detector> {
 export function Escaner({
   onCodigo,
   onCerrar,
+  onSalir,
   mensaje,
 }: {
   onCodigo: (c: string) => void
   onCerrar: () => void
+  onSalir?: () => void
   mensaje?: string
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -156,6 +158,9 @@ export function Escaner({
       <div className="visor">
         <video ref={video} muted playsInline autoPlay />
         <div className="mira" />
+        {onSalir && (
+          <button className="salir-escaner" onClick={onSalir} aria-label={t('salirEscaner')}>← {t('salirEscaner')}</button>
+        )}
       </div>
       <p className="escaner-texto">{fotoMal ? t('fotoSinCodigo') : mensaje || t('apunta')}</p>
       <div className="botones-escaner">
